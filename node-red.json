@@ -1,0 +1,107 @@
+[
+    {
+        "id": "4e31d0a8f337a961",
+        "type": "tab",
+        "label": "Flow 1",
+        "disabled": false,
+        "info": "[\r\n    {\r\n        \"id\": \"http_in\",\r\n        \"type\": \"http in\",\r\n        \"z\": \"flow1\",\r\n        \"name\": \"Counter Endpoint\",\r\n        \"url\": \"/counter\",\r\n        \"method\": \"post\",\r\n        \"upload\": false,\r\n        \"swaggerDoc\": \"\",\r\n        \"x\": 140,\r\n        \"y\": 80\r\n    },\r\n    {\r\n        \"id\": \"function_process\",\r\n        \"type\": \"function\",\r\n        \"z\": \"flow1\",\r\n        \"name\": \"Process Counter Data\",\r\n        \"func\": \"// Process incoming counter data\\nvar counterData = msg.payload;\\n\\n// Add timestamp if not present\\nif (!counterData.timestamp) {\\n    counterData.timestamp = new Date().toISOString();\\n}\\n\\n// Prepare SQL insert\\nmsg.topic = \\\"INSERT INTO counter_log (counter_value, timestamp, action) VALUES (?, ?, ?)\\\";\\nmsg.payload = [counterData.counter, new Date(counterData.timestamp * 1000), counterData.action];\\n\\nreturn msg;\",\r\n        \"outputs\": 1,\r\n        \"x\": 380,\r\n        \"y\": 80\r\n    },\r\n    {\r\n        \"id\": \"sql_server\",\r\n        \"type\": \"mssql\",\r\n        \"z\": \"flow1\",\r\n        \"mssqlCN\": \"sql_config\",\r\n        \"name\": \"Insert to SQL Server\",\r\n        \"query\": \"\",\r\n        \"outField\": \"payload\",\r\n        \"x\": 640,\r\n        \"y\": 80\r\n    },\r\n    {\r\n        \"id\": \"http_response\",\r\n        \"type\": \"http response\",\r\n        \"z\": \"flow1\",\r\n        \"name\": \"Response\",\r\n        \"statusCode\": \"200\",\r\n        \"headers\": {},\r\n        \"x\": 640,\r\n        \"y\": 140\r\n    },\r\n    {\r\n        \"id\": \"debug\",\r\n        \"type\": \"debug\",\r\n        \"z\": \"flow1\",\r\n        \"name\": \"Debug\",\r\n        \"active\": true,\r\n        \"tosidebar\": true,\r\n        \"console\": false,\r\n        \"tostatus\": false,\r\n        \"complete\": \"payload\",\r\n        \"targetType\": \"msg\",\r\n        \"x\": 630,\r\n        \"y\": 200\r\n    }\r\n]",
+        "env": []
+    },
+    {
+        "id": "http_in",
+        "type": "http in",
+        "z": "4e31d0a8f337a961",
+        "name": "(HTTP POST) Counter Endpoint",
+        "url": "/counter",
+        "method": "post",
+        "upload": false,
+        "skipBodyParsing": false,
+        "swaggerDoc": "",
+        "x": 230,
+        "y": 60,
+        "wires": [
+            [
+                "980c31500621e41f"
+            ]
+        ]
+    },
+    {
+        "id": "http_response",
+        "type": "http response",
+        "z": "4e31d0a8f337a961",
+        "name": "(Output) Response",
+        "statusCode": "200",
+        "headers": {},
+        "x": 810,
+        "y": 140,
+        "wires": []
+    },
+    {
+        "id": "debug",
+        "type": "debug",
+        "z": "4e31d0a8f337a961",
+        "name": "Debug",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "x": 610,
+        "y": 220,
+        "wires": []
+    },
+    {
+        "id": "3b3e626c7fec8279",
+        "type": "mysql",
+        "z": "4e31d0a8f337a961",
+        "mydb": "1b2201d74888a388",
+        "name": "(Database) Insert to Database",
+        "x": 370,
+        "y": 140,
+        "wires": [
+            [
+                "http_response",
+                "debug"
+            ]
+        ]
+    },
+    {
+        "id": "980c31500621e41f",
+        "type": "function",
+        "z": "4e31d0a8f337a961",
+        "name": "(Function) Process Counter Data",
+        "func": "// Process incoming counter data\nvar counterData = msg.payload;\n\n// Add unique timestamp\nvar now = new Date();\nvar timestamp = now.toISOString();\n\n// Create unique ID based on timestamp\nvar uniqueId = now.getTime(); // milliseconds since epoch\n\n// Prepare SQL insert with auto-increment ID\nmsg.topic = \"INSERT INTO counter_log (counter_value, timestamp, action, created_at) VALUES (?, ?, ?, ?)\";\nmsg.payload = [\n    counterData.counter, \n    timestamp,\n    counterData.action || 'manual_send',\n    uniqueId\n];\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 540,
+        "y": 60,
+        "wires": [
+            [
+                "3b3e626c7fec8279"
+            ]
+        ]
+    },
+    {
+        "id": "1b2201d74888a388",
+        "type": "MySQLdatabase",
+        "name": "",
+        "host": "127.0.0.1",
+        "port": "3306",
+        "db": "db_arduino-countertesting",
+        "tz": "",
+        "charset": "UTF8"
+    },
+    {
+        "id": "2a5ff2a43f7582a5",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-node-mysql": "2.0.0"
+        }
+    }
+]
